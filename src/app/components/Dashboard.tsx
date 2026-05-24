@@ -380,49 +380,23 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
 
               {/* Stats */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6 mb-6 md:mb-8">
-                <div className="bg-[#111827] rounded-xl p-4 md:p-6 border border-[#1f2937]">
-                  <div className="flex items-center justify-between mb-3 md:mb-4">
-                    <div className="w-10 h-10 md:w-12 md:h-12 bg-orange-500/20 rounded-lg flex items-center justify-center">
-                      <TrendingUp className="w-5 h-5 md:w-6 md:h-6 text-orange-400" />
+                {[
+                  { icon: TrendingUp, color: 'orange', label: 'Overall Progress', value: loading ? '—' : `${progress.overallProgress}%`, sub: '+progress' },
+                  { icon: Target, color: 'emerald', label: 'Quizzes Completed', value: loading ? '—' : `${progress.quizzesCompleted}`, sub: 'total' },
+                  { icon: Award, color: 'amber', label: 'Average Score', value: loading ? '—' : `${progress.avgScore}%`, sub: 'avg' },
+                  { icon: Clock, color: 'purple', label: 'Study Hours', value: loading ? '—' : `${progress.studyHours}`, sub: 'hrs' },
+                ].map(({ icon: Icon, color, label, value, sub }) => (
+                  <div key={label} className="bg-[#111827] rounded-xl p-4 md:p-6 border border-[#1f2937]">
+                    <div className="flex items-center justify-between mb-3 md:mb-4">
+                      <div className={`w-10 h-10 md:w-12 md:h-12 bg-${color}-500/20 rounded-lg flex items-center justify-center`}>
+                        <Icon className={`w-5 h-5 md:w-6 md:h-6 text-${color}-400`} />
+                      </div>
+                      <span className="text-orange-300/70 text-xs md:text-sm">{sub}</span>
                     </div>
-                    <span className="text-orange-300/70 text-xs md:text-sm">+progress</span>
+                    <div className="text-xl md:text-2xl font-bold text-white mb-1">{value}</div>
+                    <div className="text-orange-300/70 text-xs md:text-sm">{label}</div>
                   </div>
-                  <div className="text-xl md:text-2xl font-bold text-white mb-1">{loading ? '—' : `${progress.overallProgress}%`}</div>
-                  <div className="text-orange-300/70 text-xs md:text-sm">Overall Progress</div>
-                </div>
-
-                <div className="bg-[#111827] rounded-xl p-4 md:p-6 border border-[#1f2937]">
-                  <div className="flex items-center justify-between mb-3 md:mb-4">
-                    <div className="w-10 h-10 md:w-12 md:h-12 bg-emerald-500/20 rounded-lg flex items-center justify-center">
-                      <Target className="w-5 h-5 md:w-6 md:h-6 text-emerald-400" />
-                    </div>
-                    <span className="text-orange-300/70 text-xs md:text-sm">total</span>
-                  </div>
-                  <div className="text-xl md:text-2xl font-bold text-white mb-1">{loading ? '—' : `${progress.quizzesCompleted}`}</div>
-                  <div className="text-orange-300/70 text-xs md:text-sm">Quizzes Completed</div>
-                </div>
-
-                <div className="bg-[#111827] rounded-xl p-4 md:p-6 border border-[#1f2937]">
-                  <div className="flex items-center justify-between mb-3 md:mb-4">
-                    <div className="w-10 h-10 md:w-12 md:h-12 bg-amber-500/20 rounded-lg flex items-center justify-center">
-                      <Award className="w-5 h-5 md:w-6 md:h-6 text-amber-400" />
-                    </div>
-                    <span className="text-orange-300/70 text-xs md:text-sm">avg</span>
-                  </div>
-                  <div className="text-xl md:text-2xl font-bold text-white mb-1">{loading ? '—' : `${progress.avgScore}%`}</div>
-                  <div className="text-orange-300/70 text-xs md:text-sm">Average Score</div>
-                </div>
-
-                <div className="bg-[#111827] rounded-xl p-4 md:p-6 border border-[#1f2937]">
-                  <div className="flex items-center justify-between mb-3 md:mb-4">
-                    <div className="w-10 h-10 md:w-12 md:h-12 bg-purple-500/20 rounded-lg flex items-center justify-center">
-                      <Clock className="w-5 h-5 md:w-6 md:h-6 text-purple-400" />
-                    </div>
-                    <span className="text-orange-300/70 text-xs md:text-sm">hrs</span>
-                  </div>
-                  <div className="text-xl md:text-2xl font-bold text-white mb-1">{loading ? '—' : `${progress.studyHours}`}</div>
-                  <div className="text-orange-300/70 text-xs md:text-sm">Study Hours</div>
-                </div>
+                ))}
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
