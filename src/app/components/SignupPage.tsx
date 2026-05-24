@@ -47,7 +47,9 @@ export function SignupPage({ onSignup, onSwitchToLogin }: SignupPageProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Registration failed. Please try again.');
+        setError(
+          data.hint ? `${data.error}\n\n${data.hint}` : (data.error || 'Registration failed. Please try again.'),
+        );
         return;
       }
       onSignup(data.user, data.token);

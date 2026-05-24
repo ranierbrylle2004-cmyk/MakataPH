@@ -2,8 +2,16 @@ import { neon } from '@netlify/neon';
 
 let schemaReady = false;
 
+export function getDatabaseUrl(): string | undefined {
+  return process.env.NETLIFY_DATABASE_URL || process.env.DATABASE_URL;
+}
+
 export function getSql() {
-  return neon();
+  const url = getDatabaseUrl();
+  if (!url) {
+    throw new Error('DATABASE_NOT_CONFIGURED');
+  }
+  return neon(url);
 }
 
 export async function ensureSchema() {

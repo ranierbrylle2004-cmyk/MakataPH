@@ -55,9 +55,17 @@ async function loadProgress(userId: string) {
   };
 }
 
+const DB_SETUP_HINT =
+  'In Netlify: Site configuration → Environment variables. Either enable Netlify DB (Extensions → Netlify DB), or add DATABASE_URL from a free Neon database (https://neon.tech). Then redeploy.';
+
 async function handleRequest(event: HandlerEvent) {
   const dbUrl = process.env.NETLIFY_DATABASE_URL || process.env.DATABASE_URL;
-  if (!dbUrl) return json(503, { error: 'Database not configured. Set NETLIFY_DATABASE_URL or DATABASE_URL.' });
+  if (!dbUrl) {
+    return json(503, {
+      error: 'Database not configured.',
+      hint: DB_SETUP_HINT,
+    });
+  }
 
   await ensureSchema();
   const sql = getSql();
@@ -65,7 +73,13 @@ async function handleRequest(event: HandlerEvent) {
   const method = event.httpMethod;
 
   if (method === 'GET' && path === '/health') {
-    return json(200, { status: 'ok', version: VERSION, timestamp: new Date().toISOString(), hasGeminiKey: !!process.env.GEMINI_API_KEY });
+    return json(200, {
+      status: 'ok',
+      version: VERSION,
+      timestamp: new Date().toISOString(),
+      hasGeminiKey: !!process.env.GEMINI_API_KEY,
+      hasDatabase: true,
+    });
   }
 
   if (method === 'POST' && path === '/auth/register') {
@@ -275,6 +289,9 @@ export const handler: Handler = async (event) => {
     return await handleRequest(event);
   } catch (err) {
     console.error('API error:', err);
+    if (err instanceof Error && err.message === 'DATABASE_NOT_CONFIGURED') {
+      return json(503, { error: 'Database not configured.', hint: DB_SETUP_HINT });
+    }
     return json(500, { error: 'Internal server error' });
   }
 };

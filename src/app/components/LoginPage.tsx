@@ -25,7 +25,9 @@ export function LoginPage({ onLogin, onSwitchToSignup }: LoginPageProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Login failed. Please try again.');
+        setError(
+          data.hint ? `${data.error}\n\n${data.hint}` : (data.error || 'Login failed. Please try again.'),
+        );
         return;
       }
       onLogin(data.user, data.token);
