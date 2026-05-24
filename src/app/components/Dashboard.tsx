@@ -362,7 +362,7 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
         {/* Mobile header */}
         <div className="lg:hidden sticky top-0 bg-[#111827] border-b border-[#1f2937] p-4 flex items-center gap-3 z-30">
           <button onClick={() => setIsSidebarOpen(true)} className="p-2 text-white hover:bg-[#2a3441] rounded-lg transition">
-            <Menu className="w-6 h-6" />
+            <Menu className="w-6 h-6 text-white" />
           </button>
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-orange-600 rounded-lg flex items-center justify-center">
@@ -773,8 +773,8 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
                               <div className="text-orange-300/70 text-sm">{(uploadedFile.size / 1024 / 1024).toFixed(2)} MB</div>
                             </div>
                           </div>
-                          <button onClick={() => setUploadedFile(null)} className="p-2 text-orange-300/70 hover:text-red-400 transition">
-                            <X className="w-5 h-5" />
+                          <button onClick={() => setUploadedFile(null)} className="p-2 text-orange-300 hover:text-red-400 transition">
+                            <X className="w-5 h-5 text-current" />
                           </button>
                         </div>
                       ) : (
@@ -857,11 +857,11 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
                           </div>
                         ) : (
                           <div className="flex items-center gap-2">
-                            <button onClick={() => setEditingSubject(s.id)} className="p-2 text-orange-300/70 hover:text-orange-400 transition">
-                              <Edit2 className="w-4 h-4" />
+                            <button onClick={() => setEditingSubject(s.id)} className="p-2 text-orange-300 hover:text-orange-400 transition">
+                              <Edit2 className="w-4 h-4 text-current" />
                             </button>
-                            <button onClick={() => deleteSubject(s.id)} className="p-2 text-orange-300/70 hover:text-red-400 transition">
-                              <Trash2 className="w-4 h-4" />
+                            <button onClick={() => deleteSubject(s.id)} className="p-2 text-orange-300 hover:text-red-400 transition">
+                              <Trash2 className="w-4 h-4 text-current" />
                             </button>
                           </div>
                         )}
@@ -887,8 +887,8 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
                   <div className="text-orange-300/70 text-xs">Always here to help</div>
                 </div>
               </div>
-              <button onClick={() => setIsChatOpen(false)} className="p-2 text-orange-300/70 hover:text-white transition">
-                <Minimize2 className="w-5 h-5" />
+              <button onClick={() => setIsChatOpen(false)} className="p-2 text-orange-300 hover:text-white transition">
+                <Minimize2 className="w-5 h-5 text-current" />
               </button>
             </div>
 
