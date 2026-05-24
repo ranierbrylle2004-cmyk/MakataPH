@@ -105,9 +105,9 @@ export function LoginPage({ onLogin, onSwitchToSignup }: LoginPageProps) {
               className="w-full bg-orange-600 text-white py-3 rounded-lg hover:bg-orange-700 transition flex items-center justify-center gap-2 font-medium disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? (
-                <><Loader2 className="w-5 h-5 animate-spin" /> Signing in…</>
+                <><Loader2 className="w-5 h-5 animate-spin text-white" /> Signing in…</>
               ) : (
-                <>Sign In <ArrowRight className="w-5 h-5" /></>
+                <>Sign In <ArrowRight className="w-5 h-5 text-white" /></>
               )}
             </button>
           </form>

@@ -174,9 +174,9 @@ export function SignupPage({ onSignup, onSwitchToLogin }: SignupPageProps) {
               className="w-full bg-orange-600 text-white py-3 rounded-lg hover:bg-orange-700 transition flex items-center justify-center gap-2 font-medium mt-6 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? (
-                <><Loader2 className="w-5 h-5 animate-spin" /> Creating account…</>
+                <><Loader2 className="w-5 h-5 animate-spin text-white" /> Creating account…</>
               ) : (
-                <>Create Account <ArrowRight className="w-5 h-5" /></>
+                <>Create Account <ArrowRight className="w-5 h-5 text-white" /></>
               )}
             </button>
           </form>
