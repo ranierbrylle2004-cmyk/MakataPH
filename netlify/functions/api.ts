@@ -6,6 +6,7 @@ import {
   deleteSession,
   hashPassword,
   seedDefaultSubjects,
+  seedDefaultQuestions,
 } from './lib/auth';
 import { json, parseBody, apiPath, routeMatch, CORS } from './lib/http';
 import { generateGeminiText, type ChatTurn } from '../../shared/geminiApi';
@@ -135,6 +136,21 @@ async function handleRequest(event: HandlerEvent) {
     if (examType) await sql`UPDATE users SET exam_type = ${examType} WHERE id = ${auth.user.id}`;
     const updated = await getAuthUser(event);
     return json(200, { user: updated });
+  }
+
+  if (method === 'POST' && path === '/seed-questions') {
+    const auth = await requireAuth(event);
+    if ('error' in auth) return auth.error;
+    const subjects = await sql`SELECT id, name FROM subjects WHERE user_id = ${auth.user.id}`;
+    let seeded = 0;
+    for (const s of subjects as { id: string; name: string }[]) {
+      const existing = await sql`SELECT id FROM questions WHERE subject_id = ${s.id} LIMIT 1`;
+      if (!existing.length) {
+        await seedDefaultQuestions(auth.user.id, s.id, s.name);
+        seeded++;
+      }
+    }
+    return json(200, { seeded, message: `Seeded questions for ${seeded} subject(s)` });
   }
 
   if (method === 'GET' && path === '/subjects') {
@@ -284,6 +300,102 @@ async function handleRequest(event: HandlerEvent) {
     if (q) results = results.filter((r) => r.name.toLowerCase().includes(q) || r.location.toLowerCase().includes(q));
     if (course) results = results.filter((r) => r.courses.some((c) => c.toLowerCase().includes(course)));
     return json(200, { reviewCenters: results, total: results.length });
+  }
+
+  if (method === 'GET' && path.startsWith('/questions/')) {
+    const auth = await requireAuth(event);
+    if ('error' in auth) return auth.error;
+    const subjectId = path.split('/')[2];
+    
+    // Check if questions exist for this subject
+    let rows = await sql`SELECT id, data FROM questions WHERE user_id = ${auth.user.id} AND subject_id = ${subjectId} LIMIT 1`;
+    
+    // If no questions exist, seed them
+    if (!rows.length) {
+      const subjectRows = await sql`SELECT name FROM subjects WHERE id = ${subjectId} AND user_id = ${auth.user.id}`;
+      if (subjectRows.length) {
+        const subject = subjectRows[0] as { name: string };
+        await seedDefaultQuestions(auth.user.id, subjectId, subject.name);
+      }
+    }
+    
+    // Now fetch all questions for the quiz
+    rows = await sql`SELECT id, data FROM questions WHERE user_id = ${auth.user.id} AND subject_id = ${subjectId} ORDER BY RANDOM() LIMIT 10`;
+    const questions = (rows as { id: string; data: Record<string, unknown> }[]).map((r) => ({ id: r.id, ...r.data }));
+    return json(200, { questions });
+  }
+
+  if (method === 'POST' && path === '/quiz/submit') {
+    const auth = await requireAuth(event);
+    if ('error' in auth) return auth.error;
+    const { answers, subjectId, subjectName } = parseBody<{ answers?: Record<string, number>; subjectId?: string; subjectName?: string }>(event);
+    if (!answers || !Object.keys(answers).length) return json(400, { error: 'answers are required' });
+
+    let correct = 0;
+    let total = 0;
+    const results: Array<{ id: string; correct: boolean; explanation: string }> = [];
+
+    for (const [qId, userAnswer] of Object.entries(answers)) {
+      const qRows = await sql`SELECT data FROM questions WHERE id = ${qId} AND user_id = ${auth.user.id} LIMIT 1`;
+      if (qRows.length) {
+        const q = qRows[0] as { data: { correct: number; explanation: string } };
+        const isCorrect = userAnswer === q.data.correct;
+        if (isCorrect) correct++;
+        total++;
+        results.push({ id: qId, correct: isCorrect, explanation: q.data.explanation });
+      }
+    }
+
+    const score = total > 0 ? Math.round((correct / total) * 100) : 0;
+    
+    await ensureProgress(auth.user.id);
+    const pRows = await sql`SELECT quizzes_completed, avg_score, total_score_points FROM user_progress WHERE user_id = ${auth.user.id} LIMIT 1`;
+    if (pRows.length) {
+      const p = pRows[0] as { quizzes_completed: number; avg_score: number; total_score_points: number };
+      const newQuizzes = p.quizzes_completed + 1;
+      const newTotal = p.total_score_points + score;
+      const newAvg = Math.round(newTotal / newQuizzes);
+      await sql`UPDATE user_progress SET quizzes_completed = ${newQuizzes}, avg_score = ${newAvg}, total_score_points = ${newTotal} WHERE user_id = ${auth.user.id}`;
+    }
+
+    await sql`INSERT INTO activity_log (id, user_id, activity_type, payload) VALUES (${uid()}, ${auth.user.id}, 'quiz', ${JSON.stringify({ subjectName, score })})`;
+
+    if (subjectId) {
+      const sRows = await sql`SELECT progress FROM subjects WHERE id = ${subjectId} AND user_id = ${auth.user.id} LIMIT 1`;
+      if (sRows.length) {
+        const s = sRows[0] as { progress: number };
+        const newProgress = Math.min(100, Math.round(((s.progress + score) / 2)));
+        await sql`UPDATE subjects SET progress = ${newProgress} WHERE id = ${subjectId}`;
+      }
+    }
+
+    return json(200, { score, correct, total, results });
+  }
+
+  if (method === 'GET' && path === '/exams') {
+    const auth = await requireAuth(event);
+    if ('error' in auth) return auth.error;
+    const rows = await sql`SELECT id, name, subject_id, subject_name FROM exams WHERE user_id = ${auth.user.id} ORDER BY created_at DESC LIMIT 20`;
+    return json(200, { exams: rows });
+  }
+
+  if (method === 'POST' && path === '/exams') {
+    const auth = await requireAuth(event);
+    if ('error' in auth) return auth.error;
+    const { name, subjectId, subjectName } = parseBody<{ name?: string; subjectId?: string; subjectName?: string }>(event);
+    if (!name) return json(400, { error: 'name is required' });
+
+    let qRows;
+    if (subjectId) {
+      qRows = await sql`SELECT id, data FROM questions WHERE user_id = ${auth.user.id} AND subject_id = ${subjectId} ORDER BY RANDOM() LIMIT 20`;
+    } else {
+      qRows = await sql`SELECT id, data FROM questions WHERE user_id = ${auth.user.id} ORDER BY RANDOM() LIMIT 20`;
+    }
+    const questions = (qRows as { id: string; data: Record<string, unknown> }[]).map((r) => ({ id: r.id, ...r.data }));
+
+    const examId = uid();
+    await sql`INSERT INTO exams (id, user_id, name, subject_id, subject_name, questions) VALUES (${examId}, ${auth.user.id}, ${name}, ${subjectId || null}, ${subjectName || 'Full Exam'}, ${JSON.stringify(questions)})`;
+    return json(201, { exam: { id: examId, name, subjectId, subjectName, questions } });
   }
 
   return json(404, { error: 'Not found', path });
