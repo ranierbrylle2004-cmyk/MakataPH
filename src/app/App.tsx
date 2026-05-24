@@ -47,7 +47,7 @@ export default function App() {
   };
 
   return (
-    <div className="size-full">
+    <div className="size-full min-h-screen bg-[#0a0e1a] text-slate-100">
       {currentPage === 'login' && (
         <LoginPage
           onLogin={handleLogin}

@@ -57,6 +57,13 @@ interface DashboardProps {
 
 // ─── Color options (hex) ──────────────────────────────────────────────────────
 
+const STAT_CARDS = [
+  { icon: TrendingUp, iconClass: 'text-orange-400', bgClass: 'bg-orange-500/20', label: 'Overall Progress', sub: '+progress' },
+  { icon: Target, iconClass: 'text-emerald-400', bgClass: 'bg-emerald-500/20', label: 'Quizzes Completed', sub: 'total' },
+  { icon: Award, iconClass: 'text-amber-400', bgClass: 'bg-amber-500/20', label: 'Average Score', sub: 'avg' },
+  { icon: Clock, iconClass: 'text-violet-400', bgClass: 'bg-violet-500/20', label: 'Study Hours', sub: 'hrs' },
+] as const;
+
 const COLOR_OPTIONS = [
   { name: 'Orange', value: '#f97316' },
   { name: 'Green',  value: '#22c55e' },
@@ -333,7 +340,7 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
                 activeTab === id ? 'bg-orange-600 text-white' : 'text-slate-400 hover:bg-[#1f2937] hover:text-white'
               }`}
             >
-              <Icon className="w-5 h-5" />
+              <Icon className="w-5 h-5 shrink-0 opacity-90" />
               <span className="text-sm">{label}</span>
             </button>
           ))}
@@ -344,7 +351,7 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
             onClick={handleLogout}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-[#2a3441] hover:text-white transition"
           >
-            <LogOut className="w-5 h-5" />
+            <LogOut className="w-5 h-5 shrink-0" />
             <span>Logout</span>
           </button>
         </div>
@@ -379,23 +386,25 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
 
               {/* Stats */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6 mb-6 md:mb-8">
-                {[
-                  { icon: TrendingUp, color: 'orange', label: 'Overall Progress', value: loading ? '—' : `${progress.overallProgress}%`, sub: '+progress' },
-                  { icon: Target, color: 'emerald', label: 'Quizzes Completed', value: loading ? '—' : `${progress.quizzesCompleted}`, sub: 'total' },
-                  { icon: Award, color: 'amber', label: 'Average Score', value: loading ? '—' : `${progress.avgScore}%`, sub: 'avg' },
-                  { icon: Clock, color: 'purple', label: 'Study Hours', value: loading ? '—' : `${progress.studyHours}`, sub: 'hrs' },
-                ].map(({ icon: Icon, color, label, value, sub }) => (
+                {STAT_CARDS.map(({ icon: Icon, iconClass, bgClass, label, sub }) => {
+                  const value =
+                    label === 'Overall Progress' ? (loading ? '—' : `${progress.overallProgress}%`) :
+                    label === 'Quizzes Completed' ? (loading ? '—' : `${progress.quizzesCompleted}`) :
+                    label === 'Average Score' ? (loading ? '—' : `${progress.avgScore}%`) :
+                    (loading ? '—' : `${progress.studyHours}`);
+                  return (
                   <div key={label} className="bg-[#111827] rounded-xl p-4 md:p-6 border border-[#1f2937]">
                     <div className="flex items-center justify-between mb-3 md:mb-4">
-                      <div className={`w-10 h-10 md:w-12 md:h-12 bg-${color}-500/20 rounded-lg flex items-center justify-center`}>
-                        <Icon className={`w-5 h-5 md:w-6 md:h-6 text-${color}-400`} />
+                      <div className={`w-10 h-10 md:w-12 md:h-12 ${bgClass} rounded-lg flex items-center justify-center`}>
+                        <Icon className={`w-5 h-5 md:w-6 md:h-6 ${iconClass}`} />
                       </div>
                       <span className="text-orange-300/70 text-xs md:text-sm">{sub}</span>
                     </div>
                     <div className="text-xl md:text-2xl font-bold text-white mb-1">{value}</div>
                     <div className="text-orange-300/70 text-xs md:text-sm">{label}</div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
@@ -637,7 +646,7 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
                         <div className="flex-1">
                           <h3 className="text-white font-bold text-lg mb-1">{c.name}</h3>
                           <div className="flex items-center gap-2 text-orange-300/70 text-sm">
-                            <MapPin className="w-4 h-4" />{c.location}
+                            <MapPin className="w-4 h-4 shrink-0 text-orange-400" />{c.location}
                           </div>
                         </div>
                         <div className="flex items-center gap-1 bg-orange-500/20 px-2 py-1 rounded">
@@ -658,7 +667,7 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
                       <p className="text-orange-300/70 text-sm mb-4">{c.description}</p>
                       <div className="mb-4">
                         <div className="flex items-center gap-2 text-orange-200 text-xs mb-2">
-                          <GraduationCap className="w-4 h-4" />Courses Offered
+                          <GraduationCap className="w-4 h-4 shrink-0 text-orange-400" />Courses Offered
                         </div>
                         <div className="flex flex-wrap gap-2">
                           {c.courses.map((course, idx) => (
@@ -667,7 +676,7 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
                         </div>
                       </div>
                       <div className="flex items-center gap-2 text-orange-300/70 text-sm mb-4">
-                        <DollarSign className="w-4 h-4" />{c.price}
+                        <DollarSign className="w-4 h-4 shrink-0 text-orange-400" />{c.price}
                       </div>
                       <div className="flex gap-2">
                         <button className="flex-1 bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 transition text-sm font-medium">View Details</button>
@@ -707,7 +716,7 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
               <h1 className="text-2xl md:text-3xl font-bold text-white mb-4 md:mb-6">Community</h1>
               <div className="bg-[#111827] rounded-xl p-6 border border-[#1f2937]">
                 <div className="text-center py-12">
-                  <Users className="w-16 h-16 text-[#1f2937] mx-auto mb-4" />
+                  <Users className="w-16 h-16 text-orange-400/40 mx-auto mb-4" />
                   <div className="text-white font-medium mb-2">Connect with fellow exam takers</div>
                   <div className="text-orange-300/70 text-sm">Share tips, ask questions, and support each other</div>
                 </div>
@@ -796,7 +805,7 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
                               className="w-5 h-5 rounded border-[#1f2937] text-orange-600 focus:ring-orange-500 focus:ring-offset-0"
                             />
                             <div className="flex items-center gap-2 text-white">
-                              <Icon className="w-4 h-4" />{label}
+                              <Icon className="w-4 h-4 shrink-0 text-orange-400" />{label}
                             </div>
                           </label>
                         ))}
@@ -810,7 +819,7 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
                       disabled={!newSubjectName.trim() || savingSubject}
                       className="bg-orange-600 text-white px-6 py-2 rounded-lg hover:bg-orange-700 transition flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      {savingSubject ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
+                      {savingSubject ? <Loader2 className="w-5 h-5 animate-spin text-white" /> : <Plus className="w-5 h-5 text-white" />}
                       {savingSubject ? 'Adding…' : 'Add Subject'}
                     </button>
                   </div>
@@ -916,7 +925,7 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
                   disabled={chatLoading || !chatInput.trim()}
                   className="bg-orange-600 text-white p-2 rounded-lg hover:bg-orange-700 transition disabled:opacity-50"
                 >
-                  <Send className="w-5 h-5" />
+                  <Send className="w-5 h-5 text-white" />
                 </button>
               </div>
             </div>
@@ -926,7 +935,7 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
             onClick={() => setIsChatOpen(true)}
             className="fixed bottom-4 right-4 md:bottom-6 md:right-6 w-12 h-12 md:w-14 md:h-14 bg-orange-600 text-white rounded-full shadow-lg hover:bg-orange-700 transition flex items-center justify-center z-50"
           >
-            <MessageCircle className="w-5 h-5 md:w-6 md:h-6" />
+            <MessageCircle className="w-5 h-5 md:w-6 md:h-6 text-white" />
           </button>
         )}
       </div>

@@ -1,3 +1,16 @@
 @import './fonts.css';
 @import './tailwind.css';
 @import './theme.css';
+
+/* Dark app shell — icons use current text color (fixes black Lucide strokes) */
+html,
+body,
+#root {
+  background-color: #0a0e1a;
+  color: #f1f5f9;
+  color-scheme: dark;
+}
+
+svg.lucide {
+  color: currentColor;
+}
