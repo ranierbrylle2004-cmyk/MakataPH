@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Book, ArrowRight, Loader2 } from 'lucide-react';
-import { API_BASE, apiHeaders } from '@/lib/api';
+import { projectId, publicAnonKey } from '/utils/supabase/info';
+
+const API = `https://${projectId}.supabase.co/functions/v1/make-server-4588c445`;
 
 interface SignupPageProps {
   onSignup: (user: any, token: string) => void;
@@ -35,9 +37,12 @@ export function SignupPage({ onSignup, onSwitchToLogin }: SignupPageProps) {
     }
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/auth/register`, {
+      const res = await fetch(`${API}/auth/register`, {
         method: 'POST',
-        headers: apiHeaders(),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${publicAnonKey}`,
+        },
         body: JSON.stringify({
           name: formData.fullName,
           email: formData.email,

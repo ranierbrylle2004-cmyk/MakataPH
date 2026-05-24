@@ -2,7 +2,6 @@ import { Hono } from "npm:hono";
 import { cors } from "npm:hono/cors";
 import { logger } from "npm:hono/logger";
 import * as kv from "./kv_store.tsx";
-import { generateGeminiText } from "./gemini.ts";
 
 const SERVER_VERSION = "4.0";
 const BASE = "/make-server-4588c445";
@@ -653,14 +652,30 @@ app.post(`${BASE}/ai/chat`, async (c) => {
     const systemPrompt =
       "You are an AI study assistant for MakataPH, helping Filipino students prepare for their board exams. Provide clear, helpful explanations and study tips. Be encouraging and supportive.";
 
-    // Gemini (preferred — free; tries multiple model versions)
+    // Gemini (preferred — free)
     if (geminiKey) {
-      const geminiResult = await generateGeminiText(geminiKey, {
-        message,
-        history: conversationHistory || [],
-      });
-      if (geminiResult) {
-        return c.json({ message: geminiResult.text, role: "ai", model: geminiResult.model });
+      try {
+        const history = (conversationHistory || []).map((m: any) => `${m.role}: ${m.content}`).join("\n");
+        const prompt = `${systemPrompt}\n\nConversation:\n${history}\n\nUser: ${message}\n\nAssistant:`;
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.7, maxOutputTokens: 600 },
+            }),
+          },
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) return c.json({ message: text, role: "ai" });
+        }
+        console.error("Gemini chat failed:", res.status, await res.text().catch(() => ""));
+      } catch (err) {
+        console.error("Gemini chat error:", err);
       }
     }
 
@@ -749,14 +764,25 @@ app.post(`${BASE}/ai/process-pdf`, async (c) => {
     const system = "You are an educational content generator for Filipino board exam preparation. Output valid JSON only.";
 
     if (geminiKey) {
-      const geminiResult = await generateGeminiText(geminiKey, {
-        systemPrompt: system,
-        message: prompt,
-        maxOutputTokens: 2000,
-        temperature: 0.5,
-      });
-      if (geminiResult) {
-        return c.json({ content: geminiResult.text, success: true });
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `${system}\n\n${prompt}` }] }],
+              generationConfig: { temperature: 0.5, maxOutputTokens: 2000 },
+            }),
+          },
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) return c.json({ content: text, success: true });
+        }
+      } catch (err) {
+        console.error("Gemini PDF error:", err);
       }
     }
 
