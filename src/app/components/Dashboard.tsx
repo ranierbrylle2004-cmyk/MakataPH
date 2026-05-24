@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { projectId, publicAnonKey } from '/utils/supabase/info';
+import { API_BASE, apiHeaders } from '@/lib/api';
+import { sendAiChat, processPdfWithAi, fetchChatHistory } from '@/lib/aiChat';
 import {
   Home, BookOpen, FileText, Calculator, Users, LogOut,
   TrendingUp, Target, Award, Clock, ChevronRight, BarChart3,
@@ -10,15 +11,7 @@ import {
 
 // ─── API helpers ──────────────────────────────────────────────────────────────
 
-const BASE = `https://${projectId}.supabase.co/functions/v1/make-server-4588c445`;
-
-function apiHeaders(token: string): Record<string, string> {
-  return {
-    'Content-Type': 'application/json',
-    'Authorization': `Bearer ${publicAnonKey}`,
-    'X-Session-Token': token,
-  };
-}
+const BASE = API_BASE;
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -168,6 +161,12 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  useEffect(() => {
+    fetchChatHistory(token).then((msgs) => {
+      if (msgs.length > 0) setChatMessages(msgs);
+    });
+  }, [token]);
+
   // ── Subject CRUD ─────────────────────────────────────────────────────────────
   const addSubject = async () => {
     if (!newSubjectName.trim()) return;
@@ -184,16 +183,22 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
       }
 
       if (uploadedFile) {
+        const file = uploadedFile;
+        const subjectId = res.ok && data.subject ? data.subject.id : undefined;
         const reader = new FileReader();
         reader.onload = async (e) => {
           const pdfText = e.target?.result as string;
-          await fetch(`${BASE}/ai/process-pdf`, {
-            method: 'POST',
-            headers: apiHeaders(token),
-            body: JSON.stringify({ pdfText: pdfText.substring(0, 5000), generateOptions }),
-          });
+          if (pdfText) {
+            await processPdfWithAi({
+              pdfText,
+              fileName: file.name,
+              subjectId,
+              generateOptions,
+              sessionToken: token,
+            });
+          }
         };
-        reader.readAsText(uploadedFile);
+        reader.readAsText(file);
       }
 
       setNewSubjectName('');
@@ -225,33 +230,27 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
   // ── Chat ─────────────────────────────────────────────────────────────────────
   const sendChatMessage = async () => {
     if (!chatInput.trim() || chatLoading) return;
-    const userMessage = chatInput;
+    const userMessage = chatInput.trim();
     const newMessages = [...chatMessages, { role: 'user' as const, content: userMessage }];
     setChatMessages(newMessages);
     setChatInput('');
     setChatLoading(true);
     try {
-      const res = await fetch(`${BASE}/ai/chat`, {
-        method: 'POST',
-        headers: apiHeaders(token),
-        body: JSON.stringify({
-          message: userMessage,
-          conversationHistory: chatMessages.map((m) => ({
-            role: m.role === 'ai' ? 'assistant' : 'user',
-            content: m.content,
-          })),
-        }),
+      const result = await sendAiChat({
+        message: userMessage,
+        conversationHistory: chatMessages,
+        sessionToken: token,
+        examType: user.examType,
       });
-      const data = await res.json();
-      setChatMessages([...newMessages, {
-        role: 'ai',
-        content: data.message || '⚠️ AI not configured yet! Add GEMINI_API_KEY in Make settings.',
-      }]);
+      setChatMessages([
+        ...newMessages,
+        { role: 'ai', content: result.ok ? result.message : `⚠️ ${result.error}` },
+      ]);
     } catch {
-      setChatMessages([...newMessages, {
-        role: 'ai',
-        content: '⚠️ AI not configured yet!\n\n📝 To enable:\n1. Get a free key at aistudio.google.com/app/apikey\n2. Add it as GEMINI_API_KEY in Make settings\n3. Redeploy the edge function',
-      }]);
+      setChatMessages([
+        ...newMessages,
+        { role: 'ai', content: '⚠️ Could not reach the server. Try again.' },
+      ]);
     } finally {
       setChatLoading(false);
     }
