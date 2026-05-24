@@ -56,10 +56,10 @@ async function loadProgress(userId: string) {
 }
 
 const DB_SETUP_HINT =
-  'In Netlify: Site configuration → Environment variables. Either enable Netlify DB (Extensions → Netlify DB), or add DATABASE_URL from a free Neon database (https://neon.tech). Then redeploy.';
+  'Create a free database at https://neon.tech, copy the pooled connection string, add it as DATABASE_URL in Netlify → Site configuration → Environment variables, then redeploy.';
 
 async function handleRequest(event: HandlerEvent) {
-  const dbUrl = process.env.NETLIFY_DATABASE_URL || process.env.DATABASE_URL;
+  const dbUrl = process.env.DATABASE_URL || process.env.NETLIFY_DATABASE_URL;
   if (!dbUrl) {
     return json(503, {
       error: 'Database not configured.',
@@ -73,12 +73,20 @@ async function handleRequest(event: HandlerEvent) {
   const method = event.httpMethod;
 
   if (method === 'GET' && path === '/health') {
+    let dbOk = false;
+    try {
+      await sql`SELECT 1 AS ok`;
+      dbOk = true;
+    } catch {
+      dbOk = false;
+    }
     return json(200, {
       status: 'ok',
       version: VERSION,
       timestamp: new Date().toISOString(),
       hasGeminiKey: !!process.env.GEMINI_API_KEY,
-      hasDatabase: true,
+      hasDatabase: dbOk,
+      provider: 'neon',
     });
   }
 

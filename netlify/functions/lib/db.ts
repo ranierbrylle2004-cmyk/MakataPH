@@ -1,9 +1,10 @@
-import { neon } from '@netlify/neon';
+import { neon } from '@neondatabase/serverless';
 
 let schemaReady = false;
 
+/** Neon connection string — use the pooled URL for Netlify Functions. */
 export function getDatabaseUrl(): string | undefined {
-  return process.env.NETLIFY_DATABASE_URL || process.env.DATABASE_URL;
+  return process.env.DATABASE_URL || process.env.NETLIFY_DATABASE_URL;
 }
 
 export function getSql() {
