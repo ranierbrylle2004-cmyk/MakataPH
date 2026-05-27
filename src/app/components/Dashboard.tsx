@@ -1,12 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { API_BASE, apiHeaders } from '@/lib/api';
 import { sendAiChat, processPdfWithAi, fetchChatHistory } from '@/lib/aiChat';
+import { Quiz } from './Quiz';
+import { MockExam } from './MockExam';
 import {
   Home, BookOpen, FileText, Calculator, Users, LogOut,
   TrendingUp, Target, Award, Clock, ChevronRight, BarChart3,
   Plus, Trash2, Edit2, Upload, X, MessageCircle, Send,
   Minimize2, Menu, Search, MapPin, Star, GraduationCap,
-  DollarSign, Loader2,
+  DollarSign, Loader2, ArrowLeft,
 } from 'lucide-react';
 
 // ─── API helpers ──────────────────────────────────────────────────────────────
@@ -120,6 +122,8 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedExamType, setSelectedExamType] = useState('all');
+  const [currentQuizSubject, setCurrentQuizSubject] = useState<{ id: string; name: string } | null>(null);
+  const [currentExam, setCurrentExam] = useState<{ name: string; subjectName?: string } | null>(null);
 
   // ── Derived ──────────────────────────────────────────────────────────────────
   const initials = user.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
@@ -519,35 +523,61 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
           {/* ── Practice tab ──────────────────────────────────────────────── */}
           {activeTab === 'practice' && (
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-white mb-4 md:mb-6">Practice Quizzes</h1>
-              {subjects.length === 0 ? (
-                <div className="bg-[#111827] rounded-xl p-12 border border-[#1f2937] text-center">
-                  <BookOpen className="w-16 h-16 text-orange-300/30 mx-auto mb-4" />
-                  <div className="text-white font-medium mb-2">No subjects yet</div>
-                  <div className="text-orange-300/70 text-sm">Add a subject first to start practising</div>
-                </div>
+              {currentQuizSubject ? (
+                <>
+                  <button
+                    onClick={() => setCurrentQuizSubject(null)}
+                    className="flex items-center gap-2 text-orange-300 hover:text-orange-200 mb-6 transition"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    Back to Subjects
+                  </button>
+                  <h1 className="text-2xl md:text-3xl font-bold text-white mb-4 md:mb-6">
+                    {currentQuizSubject.name} - Practice Quiz
+                  </h1>
+                  <Quiz
+                    subjectId={currentQuizSubject.id}
+                    subjectName={currentQuizSubject.name}
+                    token={token}
+                    onComplete={fetchData}
+                  />
+                </>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                  {subjects.map((s) => (
-                    <div key={s.id} className="bg-[#111827] rounded-xl p-6 border border-[#1f2937]">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: s.color }}>
-                          <BookOpen className="w-6 h-6 text-white" />
-                        </div>
-                        <div>
-                          <div className="text-white font-medium">{s.name}</div>
-                          <div className="text-orange-300/70 text-sm">{s.progress}% completed</div>
-                        </div>
-                      </div>
-                      <div className="w-full bg-[#2a3441] rounded-full h-1.5 mb-4">
-                        <div className="h-1.5 rounded-full" style={{ width: `${s.progress}%`, backgroundColor: s.color }} />
-                      </div>
-                      <button className="w-full bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 transition">
-                        Start Practice
-                      </button>
+                <>
+                  <h1 className="text-2xl md:text-3xl font-bold text-white mb-4 md:mb-6">Practice Quizzes</h1>
+                  {subjects.length === 0 ? (
+                    <div className="bg-[#111827] rounded-xl p-12 border border-[#1f2937] text-center">
+                      <BookOpen className="w-16 h-16 text-orange-300/30 mx-auto mb-4" />
+                      <div className="text-white font-medium mb-2">No subjects yet</div>
+                      <div className="text-orange-300/70 text-sm">Add a subject first to start practising</div>
                     </div>
-                  ))}
-                </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                      {subjects.map((s) => (
+                        <div key={s.id} className="bg-[#111827] rounded-xl p-6 border border-[#1f2937]">
+                          <div className="flex items-center gap-3 mb-4">
+                            <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: s.color }}>
+                              <BookOpen className="w-6 h-6 text-white" />
+                            </div>
+                            <div>
+                              <div className="text-white font-medium">{s.name}</div>
+                              <div className="text-orange-300/70 text-sm">{s.progress}% completed</div>
+                            </div>
+                          </div>
+                          <div className="w-full bg-[#2a3441] rounded-full h-1.5 mb-4">
+                            <div className="h-1.5 rounded-full" style={{ width: `${s.progress}%`, backgroundColor: s.color }} />
+                          </div>
+                          <button
+                            onClick={() => setCurrentQuizSubject({ id: s.id, name: s.name })}
+                            className="w-full bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 transition"
+                          >
+                            Start Practice
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -555,20 +585,50 @@ export function Dashboard({ user, token, onLogout }: DashboardProps) {
           {/* ── Mock Exams tab ────────────────────────────────────────────── */}
           {activeTab === 'mockexams' && (
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-white mb-4 md:mb-6">Mock Exams</h1>
-              <div className="space-y-4">
-                {['Set A - Full Exam', 'Set B - Full Exam', 'Set C - Full Exam'].map((exam, i) => (
-                  <div key={i} className="bg-[#111827] rounded-xl p-6 border border-[#1f2937] flex items-center justify-between">
-                    <div>
-                      <div className="text-white font-medium mb-2">{exam}</div>
-                      <div className="text-orange-300/70 text-sm">180 minutes • 200 questions</div>
-                    </div>
-                    <button className="bg-orange-600 text-white px-6 py-2 rounded-lg hover:bg-orange-700 transition">
-                      Start Exam
-                    </button>
+              {currentExam ? (
+                <>
+                  <button
+                    onClick={() => setCurrentExam(null)}
+                    className="flex items-center gap-2 text-orange-300 hover:text-orange-200 mb-6 transition"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    Back to Exams
+                  </button>
+                  <h1 className="text-2xl md:text-3xl font-bold text-white mb-4 md:mb-6">
+                    {currentExam.name}
+                  </h1>
+                  <MockExam
+                    examName={currentExam.name}
+                    subjectName={currentExam.subjectName}
+                    token={token}
+                    onComplete={fetchData}
+                  />
+                </>
+              ) : (
+                <>
+                  <h1 className="text-2xl md:text-3xl font-bold text-white mb-4 md:mb-6">Mock Exams</h1>
+                  <div className="space-y-4">
+                    {[
+                      { name: 'Set A - Full Exam', desc: '20 questions • 180 minutes' },
+                      { name: 'Set B - Full Exam', desc: '20 questions • 180 minutes' },
+                      { name: 'Set C - Full Exam', desc: '20 questions • 180 minutes' },
+                    ].map((exam, i) => (
+                      <div key={i} className="bg-[#111827] rounded-xl p-6 border border-[#1f2937] flex items-center justify-between">
+                        <div>
+                          <div className="text-white font-medium mb-2">{exam.name}</div>
+                          <div className="text-orange-300/70 text-sm">{exam.desc}</div>
+                        </div>
+                        <button
+                          onClick={() => setCurrentExam({ name: exam.name, subjectName: 'Full Exam' })}
+                          className="bg-orange-600 text-white px-6 py-2 rounded-lg hover:bg-orange-700 transition"
+                        >
+                          Start Exam
+                        </button>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </>
+              )}
             </div>
           )}
 
